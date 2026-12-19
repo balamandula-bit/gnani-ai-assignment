@@ -1,0 +1,45 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'; media-src data:"><title>Speech Atlas · Reference review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#152d40;font:16px/1.5 system-ui}main{max-width:890px;margin:auto;padding:24px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{font-weight:750}article{background:white;border:1px solid #d7e2e9;border-radius:20px;padding:24px;margin:18px 0;box-shadow:0 8px 24px #233a5010}h1{font-size:27px;margin:0}small,p{color:#466075}button,select,textarea{font:inherit;background:white;color:inherit;border:1px solid #bfced9;border-radius:10px;padding:10px;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{border-color:#138274}button:disabled{opacity:.5}#save,#download{background:#086b60;color:white;border:none;padding:12px 20px}progress,audio,textarea{width:100%;accent-color:#087b70}audio{margin:14px 0}textarea{margin:6px 0;font-size:19px}label{display:grid;gap:6px;font-size:14px;font-weight:600;flex:1;min-width:200px}#draft{background:#fff5dd;padding:12px;white-space:pre-wrap}#msg{color:#975000}#badge{color:#08766a;font-weight:bold}nav{margin:10px 0}
+</style><main>
+<header>◉ Speech Atlas　 /　 Reference review <button id=download>Export JSON</button></header>
+<p>Listen and type the words you hear in the original language. Preserve repetitions and switches between languages. Skip unfamiliar speech. Do not translate or guess.</p>
+<nav><select id=group aria-label="Review group"><option value=pass>Passed filters · 30</option><option value=hold>Held back · 174</option><option value=all>All clips · 204</option></select><span id=total></span><button id=nextOpen>Next unreviewed</button></nav>
+<progress id=bar max=204 value=0></progress>
+<article><nav><h1 id=title></h1><select id=jump aria-label="Go to clip"></select></nav>
+<small id=info></small><audio controls id=player></audio>
+<nav><button id=replay>↻ Replay</button><select id=speed aria-label="Playback speed"><option>1</option><option>0.85</option><option>0.7</option></select><span id=badge></span></nav>
+<nav><label>Speech quality<select id=quality required><option value="">Choose one</option><option value=clear>Clear, single speaker</option><option value=overlap>Overlapping speakers</option><option value=cut>Clipped or incomplete</option><option value=noise>Unclear or noisy</option><option value=silence>No speech</option><option value=unknown>Unfamiliar language</option></select></label>
+<label>Spoken language<select id=lang><option value="">Unsure</option><option value=gu>Gujarati</option><option value=hi>Hindi</option><option value=kn>Kannada</option><option value=ta>Tamil</option><option value=te>Telugu</option><option value=bn>Bengali</option><option value=ur>Urdu</option><option value=mr>Marathi</option><option value=en>English</option><option value=pa>Punjabi</option><option value=ml>Malayalam</option><option value=mixed>Mixed</option><option value=other>Other</option></select></label></nav>
+<label>Verbatim transcript · required for clear speech<textarea rows=3 dir=auto id=words placeholder="Type exactly what you hear"></textarea></label>
+<button id=reveal>Show model text · assisted review</button>
+<small> Revealing the draft excludes this clip from independent accuracy scoring.</small><p hidden id=draft></p>
+<p id=msg role=status></p><nav><button id=prev>← Back</button><button id=skip>Skip →</button><button id=save>Save &amp; next →</button></nav></article>
+<small>Local only · Export before closing. Only saved reviews are exported. Ctrl + Enter saves. Import an earlier JSON to resume in another browser.</small><p><input type=file id=restore accept=".json" aria-label="Import review"></p>
+<script>
+const rows=/*BATCH*/,sounds=/*AUDIO*/,el=id=>document.getElementById(id),audio=el('player'),key='speech-atlas-ref204-v1';
+let state={answers:{},seen:{}},list=[],i=0;
+try{state=JSON.parse(localStorage.getItem(key))||state}catch{}
+function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{el('msg').textContent='Local storage unavailable. Export before closing.'}}
+function render(){
+ const r=list[i],v=state.answers[r.id]||{},done=Object.keys(state.answers).length;
+ el('total').textContent=list.filter(a=>state.answers[a.id]).length+' / '+list.length+' in group · '+done+' / 204 saved';el('bar').value=done;
+ el('jump').replaceChildren(...list.map((x,j)=>new Option((state.answers[x.id]?'✓ ':'')+'Clip '+(j+1),j)));el('jump').value=i;
+ el('title').textContent='Clip '+(i+1)+' of '+list.length;el('info').textContent=r.source+'　·　'+r.duration.toFixed(2)+' seconds';
+ audio.src='data:audio/wav;base64,'+sounds[r.id];audio.playbackRate=+el('speed').value;
+ el('quality').value=v.quality||'';el('lang').value=v.language||'';el('words').value=v.text||'';el('draft').hidden=true;el('msg').textContent='';
+ el('badge').textContent=v.id?'Saved':state.seen[r.id]?'Assisted':'Unreviewed';el('prev').disabled=i===0;el('skip').disabled=i===list.length-1;
+}
+function group(){list=rows.filter(r=>el('group').value==='all'||r.passed===(el('group').value==='pass'));i=Math.max(0,list.findIndex(r=>!state.answers[r.id]));render()}
+el('group').onchange=group;el('jump').onchange=e=>{i=+e.target.value;render()};el('prev').onclick=()=>{i--;render()};el('skip').onclick=()=>{i++;render()};
+el('nextOpen').onclick=()=>{for(let j=1;j<=list.length;j++){let n=(i+j)%list.length;if(!state.answers[list[n].id]){i=n;return render()}}el('msg').textContent='Group complete. Export your JSON.'};
+el('speed').onchange=e=>audio.playbackRate=+e.target.value;el('replay').onclick=()=>{audio.currentTime=0;audio.play()};
+el('reveal').onclick=()=>{let r=list[i];state.seen[r.id]=true;persist();el('draft').hidden=false;el('draft').textContent='Indic · '+(r.text||'No text')+'\nWhisper · '+(r.whisper||'No text');el('badge').textContent='Assisted on next save'};
+el('save').onclick=()=>{let r=list[i],quality=el('quality').value,language=el('lang').value,text=el('words').value.trim();
+if(!quality||quality==='clear'&&(!language||!text))return el('msg').textContent='Choose quality. For clear speech, select language and enter the transcript.';
+state.answers[r.id]={id:r.id,sha:r.sha,quality,language,text,revealed:!!state.seen[r.id]};persist();render();el('nextOpen').click()};
+document.onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter')el('save').click()};
+el('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({labels:Object.values(state.answers),seen:Object.keys(state.seen)})],{type:'application/json'}));a.download='human-204.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+el('restore').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(!v.labels.every(a=>rows.some(r=>a.id===r.id&&a.sha===r.sha)))throw Error();for(let id of v.seen||[])state.seen[id]=true;for(let a of v.labels)state.answers[a.id]=a;persist();group()}catch{el('msg').textContent='Could not load this review file.'}};
+group()
+</script></main>

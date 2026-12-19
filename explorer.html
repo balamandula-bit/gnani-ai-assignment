@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src 'self' file:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Speech Atlas · Audio library</title>
+<style>
+:root{--ink:#161d35;--sub:#626c85;--line:#e1e5ef;--accent:#5546da;--light:#f0efff;--green:#087c66;--shadow:0 2px 5px #18204b05;--paper:#fff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;background:#f5f6fa;color:var(--ink)}
+body,button{ -webkit-font-smoothing:antialiased}
+button,select,input,a{font:inherit;color:inherit}
+button,select,a{cursor:pointer}
+button,select,input{background:white;border:1px solid var(--line);border-radius:9px;min-height:36px;padding:7px 12px}
+button,a,.flex,.pill,.brand,.nav,.btn,.search,.legend{display:inline-flex;align-items:center;gap:8px}
+button,a{justify-content:center;text-decoration:none;font-weight:600;transition:background .14s,border-color .14s}
+button:hover:not(:disabled),select:hover{background:#f7f8fc;border-color:#bac2dc}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #9188ff;outline-offset:2px}
+svg{flex:none;display:block;width:17px;height:17px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:28px;letter-spacing:-1px;line-height:1.28;font-weight:670}
+h2{font-size:17px;letter-spacing:-.35px;font-weight:650}
+h3{font-size:14px;font-weight:650}
+small,.muted,dt{color:var(--sub);font-size:12px}
+small{display:block}
+.wrap{width:min(1500px,94%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar,.spread{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar{height:68px}
+.brand{font-size:20px;font-weight:710;letter-spacing:-.85px;gap:10px}
+.mark{display:grid;place-items:center;background:linear-gradient(135deg,#7464fe,#4336c8);border-radius:11px;width:36px;height:36px;color:#fff;box-shadow:0 3px 6px #5143dd25}
+.mark svg{width:26px;height:26px;stroke-width:2.15}
+.nav{height:68px;margin-left:36px;gap:22px}
+.nav button{height:100%;border:0;border-bottom:3px solid transparent;border-radius:0;padding:3px 5px 0;color:var(--sub);background:transparent}
+.nav button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.primary,.primary:hover:not(:disabled){background:var(--accent);color:white;border-color:var(--accent);box-shadow:0 2px 4px #4236bb19}
+.primary:hover:not(:disabled){background:#4637c1}
+.offline{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:550;color:var(--sub);margin-right:12px}
+.dot{width:7px;height:7px;background:currentColor;border-radius:50%;display:inline-block;flex:none}
+.offline .dot{background:#14a98a;box-shadow:0 0 0 4px #e9f9f3}
+main{padding:25px 0 36px}
+.title{margin-bottom:18px}
+.meta{gap:17px;flex-wrap:wrap;color:var(--sub);font-size:13px;font-weight:500}
+.meta span{display:inline-flex;align-items:center;gap:6px}
+.meta svg{width:15px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:13px;margin-bottom:20px}
+.stat,.panel{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
+.stat{display:flex;text-align:left;padding:15px 17px;gap:13px;align-items:center;justify-content:flex-start;position:relative}
+.stat b{display:block;font-size:25px;line-height:1.22;font-weight:670;letter-spacing:-.75px}
+.stat small{font-size:13px;font-weight:550;margin-bottom:3px;white-space:nowrap}
+.stat[aria-pressed=true],.stat[aria-pressed=true]:hover{border-color:var(--accent);box-shadow:inset 0 0 0 .5px var(--accent);background:#f2f1ff}
+.stat[aria-pressed=true] small,.stat[aria-pressed=true] b{color:#4439bd}
+.icon{display:inline-grid;place-items:center;flex:none;width:39px;height:39px;border-radius:12px;color:var(--fg);background:var(--bg)}
+.icon svg{height:21px;width:21px}
+.all{--fg:#5546da;--bg:#e4e0ff}.silver{--fg:#05775c;--bg:#def6ed}.review{--fg:#955500;--bg:#fff1d4}.retranscribe{--fg:#bb3d55;--bg:#ffeaef}.reserved{--fg:#365ea7;--bg:#e7efff}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(360px,1fr);gap:19px;align-items:start}
+.list{overflow:hidden}
+.toolbar{display:flex;gap:10px;padding:17px}
+.search{flex:1;min-width:0;background:#f8f9fc;border:1px solid var(--line);border-radius:9px;color:var(--sub);padding:0 11px}
+.search:focus-within{outline:2px solid #a49efa}
+input[type=search]{background:none;min-width:0;width:100%;border:0;outline:0;padding-left:1px;color:var(--ink)}
+input::placeholder{color:#757e91}
+select,.toolbar button,.bar button{font-size:13px;font-weight:550}
+select{padding-right:4px;max-width:100%}
+.toolbar select{max-width:154px}
+.toolbar .on{background:var(--light);color:var(--accent);border-color:#d3ceff}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 17px 17px}
+.filters label{display:grid;gap:5px;font-size:12px;font-weight:550;color:var(--sub)}
+.filters select{width:100%;color:var(--ink)}
+.link,.plain{background:none;border:0;padding:4px;min-height:25px;color:var(--accent)}
+.link{font-size:12px}
+.plain{color:var(--sub)}
+.filterNote{padding:0 18px 12px;font-size:13px;color:#5144c7}
+.scroll{overflow:auto;max-height:clamp(385px,calc(100vh - 421px),720px);scrollbar-width:thin;scrollbar-color:#ccd0df transparent}
+table{border-spacing:0;width:100%;text-align:left;table-layout:fixed}
+thead{position:sticky;top:0;z-index:1}
+th{font-size:11px;font-weight:650;letter-spacing:.55px;text-transform:uppercase;color:var(--sub);background:#f8f9fc;border-block:1px solid var(--line);padding:10px 6px}
+th button{font:inherit;text-transform:inherit;letter-spacing:inherit;background:none;border:0;border-radius:2px;min-height:0;padding:0;gap:3px}
+th button svg{width:13px;height:13px}
+th:first-child{width:58px}th:nth-child(3){width:17%}th:nth-child(4){width:13%}th:last-child{width:131px}
+td{padding:12px 6px;border-bottom:1px solid #edf0f6;font-size:13px}
+td:first-child{text-align:center;padding-left:12px}
+td small{font-size:11.5px;margin-top:4px}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f8f9fd}
+tbody tr.sel{background:#f1f0ff}
+tr.sel td:first-child{box-shadow:inset 3px 0 var(--accent)}
+.clip{font-size:14px;line-height:1.55;font-weight:520;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+.play{width:32px;height:32px;border-radius:50%;padding:0;min-height:0;color:#47506a;border-color:#dce0ec}
+.sel .play,.play:hover:not(:disabled){color:white;background:var(--accent);border-color:var(--accent)}
+.play svg{width:15px;height:15px}
+.pill{border-radius:7px;font-size:11.5px;padding:4px 8px;gap:6px;line-height:1.4;font-weight:620;background:var(--bg);color:var(--fg);white-space:nowrap}
+.pill .dot{width:6px;height:6px}
+.pagination{border-top:1px solid var(--line);padding:12px 17px;font-size:12.5px;color:var(--sub)}
+.pagination button,.square{min-height:30px;width:30px;padding:5px;border-radius:7px}
+.empty{text-align:center;padding:46px 10px;color:var(--sub)}
+.inspector{overflow:hidden}
+.player{padding:19px 21px 16px;background:radial-gradient(ellipse at 90% 75%,#3f3a83 0%,transparent 72%),linear-gradient(135deg,#17203d,#23274e);color:white}
+.player small{color:#bbbfdf;margin-top:4px}
+.player h2{word-break:break-word;font-size:17px}
+.player button,.player a,.player select{background:transparent;color:white;min-height:30px;border:0;padding:4px}
+.player button:hover:not(:disabled),.player a:hover,.player select:hover{background:#ffffff1c}
+.player a{border-radius:7px}
+.player option{color:var(--ink)}
+.player select{font-size:12px}
+.wave{margin:17px 0 4px;height:76px;position:relative;cursor:pointer}
+.wave canvas{width:100%;height:100%;display:block}
+.wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.wave:focus-within{outline:2px solid #c5c7ff}
+.time{font-size:11px;color:#c7cbed}
+.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:4px}
+.controls .flex{gap:12px}
+.player .big,.player .big:hover:not(:disabled){border-radius:50%;height:43px;width:43px;background:white;color:#262950}
+.big svg{width:20px;height:20px}
+.controls a{justify-self:end}
+.player select{justify-self:start}
+.audioError{background:#ffe7dd;color:#843518;font-size:12px;padding:7px;border-radius:6px}
+.detail{padding:17px 20px}
+.cap{font-size:11px;letter-spacing:.75px;text-transform:uppercase;color:var(--sub);font-weight:700}
+.quote{font-size:17px;font-weight:500;line-height:1.65;margin:7px 0 10px;overflow-wrap:anywhere;max-height:180px;overflow:auto;white-space:pre-wrap;unicode-bidi:plaintext}
+.note{color:#725126;font-size:12px;background:#fff7e7;border-radius:8px;padding:9px 11px;margin:8px 0}
+.compare{border-radius:9px;background:#f6f7fb;padding:11px 13px;margin:11px 0;font-size:13px;color:#46506a}
+.compare .quote{font-size:14px;margin:7px 0 0}
+.diff{font-size:11.5px;font-weight:650;color:#5c55b6}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:14px 0;border-top:1px solid var(--line);margin-top:14px}
+dd{font-weight:600;font-size:13px;margin-top:3px;overflow-wrap:anywhere}
+.flags{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}
+.tag{font-size:11.5px;color:#525c77;background:#f1f3f8;border:1px solid #e8ebf2;padding:3px 7px;border-radius:6px}
+details{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:#5149bf}
+code{word-break:break-all;font-size:11px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.stack{display:grid;gap:18px}
+.chart:has(.metric:nth-of-type(10)){max-height:445px;overflow:auto;scrollbar-width:thin}
+.reviewForm label{display:grid;gap:6px;margin:13px 0;font-weight:600;font-size:13px}
+textarea{resize:vertical;min-height:65px;border-radius:8px;padding:9px 12px;font:inherit;font-weight:400;color:var(--ink);border:1px solid #cdd3df;width:100%}
+.reviewForm input,.reviewForm select{font-weight:400}
+.reviewForm small{line-height:1.6;margin-bottom:14px}
+.reviewForm .spread{flex-wrap:wrap}
+.reviewForm button{font-size:13px}
+#notesExport{color:var(--accent);border-color:#d6d1ff}
+.saved{color:var(--green);font-size:11px;font-weight:600}
+.verified{display:inline-flex;align-items:center;gap:4px;color:var(--green);font-weight:650;font-size:12px}
+.verified svg{width:15px;height:15px}
+.verifiedCount{min-height:28px;padding:4px 9px;border-color:#b9e8da;background:#ebfaf5;color:var(--green);font-size:12px}
+td .verified{margin-left:7px;vertical-align:middle}
+@media(max-width:1100px){td .verified{font-size:0;gap:0}}
+@media(max-width:720px){.verifiedCount{order:4}.meta{gap:7px}}
+.chart{padding:21px}
+.chart p,.guide p{color:var(--sub);font-size:13px;margin:5px 0 14px}
+.metric{display:grid;grid-template-columns:minmax(110px,1fr) minmax(50px,1.5fr) 55px;width:100%;gap:13px;align-items:center;text-align:left;font-size:13px;font-weight:500;border:0;padding:8px}
+.track{height:9px;border-radius:9px;background:#edf0f7;overflow:hidden}
+.track i{display:block;background:#7163ee;border-radius:9px;height:100%}
+.metric b{text-align:right}
+dialog{max-width:min(490px,94vw);border:1px solid var(--line);border-radius:17px;padding:24px;box-shadow:0 25px 90px #0d133632;color:var(--ink)}
+dialog::backdrop{background:#17203d60;backdrop-filter:blur(3px)}
+.guide h3{margin-top:15px}
+footer{font-size:12px;color:var(--sub);margin-top:16px}
+#toast{background:#202546;color:#fff;border-radius:10px;box-shadow:var(--shadow);position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:11px 18px;z-index:4}
+@media(min-width:1550px){.scroll{max-height:685px}}
+@media(max-width:1180px){.wrap{width:96%}.stat{padding:14px 10px;gap:8px}.stats,.layout{gap:10px}.layout{grid-template-columns:minmax(0,1.55fr) minmax(338px,1fr)}.stat small{font-size:12px}.icon{width:32px;height:34px}th:first-child{width:48px}th:last-child{width:118px}th:nth-child(3){width:19%}th:nth-child(4){width:14%}.toolbar{padding:14px}.nav{margin-left:16px}.offline{display:none}.clip{font-size:13px}td{font-size:12px}td:first-child{padding-left:7px}}
+@media(max-width:970px){.layout{display:flex;flex-direction:column}.wrap{width:94%}.list,.inspector{width:100%}.inspector{order:-1;display:grid;grid-template-columns:40% minmax(0,1fr)}.player{display:flex;flex-direction:column;justify-content:center}.detail{max-height:300px;overflow:auto}.stat{display:block;padding:10px}.stat .icon{display:none}.stat small{font-size:11px}.stat b{font-size:22px}.nav{gap:7px}.meta{gap:10px}.scroll{max-height:490px}.charts{grid-template-columns:1fr}.bar{gap:4px}.bar button{padding-inline:8px}}
+@media(max-width:720px){.brand{font-size:17px}.bar{height:auto;flex-wrap:wrap;padding-top:12px}.bar>.flex:first-child{display:contents}.nav{order:3;width:100%;height:44px;margin:0;gap:16px}.bar .btnText{display:none}.mark{width:31px;height:31px}.title{align-items:flex-start;flex-direction:column;gap:8px}h1{font-size:23px}.meta{font-size:11px}.meta span{gap:4px}main{padding-top:17px}.stats{display:flex;overflow:auto;padding:2px;margin-bottom:12px;gap:7px}.stat{min-width:100px;flex:auto}.inspector{display:block}.detail{max-height:260px}.player{padding:14px 17px}.wave{height:52px;margin-top:12px}.big{width:38px!important;height:38px!important}.toolbar{flex-wrap:wrap;gap:7px;padding:11px}.search{flex-basis:100%}.toolbar select{max-width:none;flex:1}.filters{grid-template-columns:1fr 1fr}.detail{padding:12px 15px}.fields{gap:7px}.quote{font-size:15px}.chart{padding:14px}.metric{font-size:12px;gap:5px;grid-template-columns:1.4fr 1fr 40px}th:nth-child(3),td:nth-child(3),th:nth-child(4),td:nth-child(4){display:none}th:last-child{width:110px}th:first-child{width:44px}.pill{font-size:10px;padding:3px 5px}td small{font-size:10px}.pagination{padding:9px;font-size:11px}.pagination .flex{gap:5px}.play{height:29px;width:29px}th{font-size:10px}.spread{gap:6px}.detail .cap{font-size:10px}}
+</style></head>
+<body>
+<!--LAUNCHER-->
+<header><div class="wrap bar">
+ <div class="flex"><div class="brand"><span class="mark" data-i="wave"></span>Speech Atlas</div>
+ <nav class="nav" aria-label="Views"><button id="library" aria-selected="true"><span data-i="stack"></span>Library</button><button id="insights" aria-selected="false"><span data-i="chart"></span>Insights</button></nav></div>
+ <div class="flex"><div class="offline"><i class="dot"></i>Local dataset</div><button hidden id="notesExport" title="Download your session review notes"></button><button id="help" aria-label="Reading guide"><span data-i="help"></span><span class="btnText">Guide</span></button><button class="primary" id="export"><span data-i="download"></span>Export <span class="btnText">CSV</span></button></div>
+</div></header>
+<main class="wrap">
+ <div class="spread title"><h1 id="title">Clip explorer</h1><div class="flex meta" id="overview"></div></div>
+ <div id="stats" class="stats"></div>
+ <div class="layout" id="layout">
+  <section class="panel list" aria-label="Clips">
+   <div class="toolbar">
+    <div class="search"><span data-i="search"></span><input id="search" type="search" aria-label="Search transcripts, recordings or IDs" placeholder="Search transcripts, recordings or IDs"></div>
+    <select id="language" aria-label="Screened language"></select>
+    <button id="filterBtn" aria-expanded="false" aria-controls="filters"><span data-i="filter"></span>Filters</button>
+   </div>
+   <div class="filters" id="filters" hidden>
+    <label>Recording<select id="source"></select></label><label>Speaker<select id="speaker"></select></label><label>Original reason<select id="reason"></select></label>
+    <label>Indic transcript<select id="coverage"></select></label><label>Indic language hint<select id="hint"></select></label><label>Clip length<select id="length"></select></label>
+    <label>Model comparison<select id="delta"></select></label><label>Whisper text<select id="issue"></select></label><label>Order by<select id="sort"></select></label>
+    <label id="tierField" hidden>Training tier<select id="tier"></select></label>
+   </div>
+   <div class="spread filterNote" id="filterNote" hidden><span id="match"></span><button class="link" id="reset">Clear filters</button></div>
+   <div class="scroll" id="scroll">
+    <table aria-label="Audio library"><thead><tr><th aria-label="Play"></th><th>Transcript / Source</th><th>Language</th><th><button id="sortLen" title="Sort by length">Time<span data-i="sort"></span></button></th><th>Decision</th></tr></thead><tbody id="table"></tbody></table>
+    <div id="empty" class="empty" hidden>No matching clips. Try clearing the filters.</div>
+   </div>
+   <div class="spread pagination"><span id="range" aria-live="polite"></span><div class="flex"><button id="prevPage" title="Previous page" data-i="left"></button><span id="page"></span><button id="nextPage" title="Next page" data-i="right"></button></div></div>
+  </section>
+  <section class="panel inspector" id="inspector" aria-label="Selected clip">
+   <div class="player">
+    <div class="spread"><div><h2 id="recording"></h2><small id="offset"></small></div><span id="badge"></span></div>
+    <audio id="audio" preload="metadata"></audio>
+    <div class="wave"><canvas id="wave"></canvas><input type="range" min="0" max="1000" value="0" step="1" id="seek" aria-label="Seek within clip"></div>
+    <div class="spread time"><span id="now">0:00.00</span><span id="end"></span></div>
+    <div class="controls">
+     <select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+     <div class="flex"><button id="back" title="Previous clip" data-i="back"></button><button id="play" class="big" aria-label="Play" data-i="play"></button><button id="next" title="Next clip" data-i="next"></button></div>
+     <a id="download" target="_blank" rel="noopener" title="Open WAV in a new tab to save it" data-i="external" aria-label="Open original WAV"></a>
+    </div><p class="audioError" id="audioError" hidden>Could not open audio. Extract the full ZIP and keep all-clips beside this page.</p>
+   </div>
+   <div id="detail" class="detail"></div>
+  </section>
+ </div>
+ <section id="charts" class="charts" hidden></section>
+ <footer id="footer"></footer>
+</main>
+<dialog id="guide" class="guide">
+ <div class="spread"><h2>Reading the library</h2><button class="square" id="close" aria-label="Close" data-i="close"></button></div>
+ <h3>Listening</h3><p>Choose a row to inspect it. Press Space to play or pause, and use the left and right arrows to switch clips. Drag the waveform to seek. Waveform height is scaled per clip.</p>
+ <h3>Transcript source</h3><p>IndicConformer generates the primary text. The comparison shows Whisper Large V3 or SraVaani TDT, depending on the validation pass. Context hints select a vocabulary for review only. They do not establish the language. A blank means the model returned no text or the language could not be routed.</p>
+ <h3>Understanding scores</h3><p>The score comes from the indicated language model. Character difference compares normalized text. A low difference means the models agree. Neither number measures accuracy against a human reference.</p>
+ <h3>Model verified</h3><p>The badge marks the recorded agreement decision. Some extended candidates were retained after rechecking a difference between 20% and 25%. This is transcript agreement only. The clip may still need speaker, language, alignment or audio review. The training filter has additional requirements.</p>
+ <h3>Selection decisions</h3><p>Training marks the machine-selected subset. Where present, the extended tier uses language scores of at least 80% and at most 25% text difference. The original and rechecked tiers use 85% and 20%. Review and retranscribe need further work. Reserved clips are excluded from training. No transcript is human certified. Speaker IDs are local to a recording and channel. Channel numbering starts at zero.</p>
+ <h3>Private export</h3><p>Export CSV saves metadata and both model outputs for the current matches. In Insights it exports the full library. Use the JSONL files for exact text. Keep audio and transcripts private.</p>
+ <h3>Review notes</h3><p>Add a note or correction in the player. Download Notes before closing or refreshing this tab. Notes stay in memory and never change the dataset.</p>
+</dialog>
+<dialog id="reviewDialog" class="reviewForm">
+ <form id="reviewForm">
+  <div class="spread"><h2>Review this clip</h2><button type="button" class="square" id="cancelReview" data-i="close" aria-label="Close"></button></div>
+  <div class="spread"><span class="muted" id="noteSource"></span><button id="replay" class="link" type="button">Replay audio</button></div>
+  <label>Listening decision<select id="verdict"><option value="defer">Needs another review</option><option value="agree">Indic matches the audio</option><option value="correct">Suggest a correction</option><option value="exclude">Unusable audio</option></select></label>
+  <label>Language heard (optional)<input id="heard" maxlength="80" placeholder="e.g. Hindi"></label>
+  <label>Suggested transcript<textarea dir="auto" id="corrected" maxlength="3000" placeholder="Enter only what you heard"></textarea></label>
+  <label>Notes<textarea id="notes" maxlength="3000" placeholder="Speaker overlap, missing words, background noise…"></textarea></label>
+  <small>Only this tab holds your notes. Download them before you close or refresh it. The original transcripts stay unchanged.</small>
+  <div class="spread"><button type="button" class="plain" id="discard">Remove note</button><button class="primary" type="submit">Save for this session</button></div>
+ </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="application/json" id="manifest">/*DATA*/</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const paths={
+ external:'M14 4h6v6m0-6-10 10M10 5H4v15h15v-6',
+ wave:'M3 10v4M7.5 6v12M12 2v20M16.5 7v10M21 10v4',
+ stack:'M12 3 2 8l10 5 10-5-10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5',
+ chart:'M4 20v-7M12 20V4M20 20V9',
+ help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 4.7 2.5Q12 12.5 12 14m0 3h.01',
+ download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+ search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2 5.5 5.5 5.5',
+ filter:'M3 7h5m4 0h9M3 17h9m4 0h5M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm4 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+ sort:'M8 20V4L4 8m12-4v16l4-4',left:'m15 6-6 6 6 6',right:'m9 6 6 6-6 6',close:'M6 6l12 12M18 6 6 18',
+ play:'M7 4.5v15L19 12Z',pause:'M6 5h4v14H6zM14 5h4v14h-4z',back:'M18 5 8 12l10 7ZM5 5v14',next:'M6 5l10 7-10 7ZM19 5v14',
+ copy:'M9 9h11v12H9zM15 5V3H4v12h1',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
+ silver:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM8 12l3 3 5-6',
+ review:'M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+ retranscribe:'M4 11a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 13a8 8 0 0 1-14 4l-2-2m0 5v-5h5',
+ reserved:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 5v2',
+ folder:'M2 5h7l2 2h11v13H2z'
+};
+const icon=n=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path '+(['play','pause','next','back'].includes(n)?'fill="currentColor" ':'')+'d="'+paths[n]+'"/></svg>';
+document.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML=icon(e.dataset.i);if(e.title)e.setAttribute('aria-label',e.title)});
+function startAtlas({rows,info},loadAudio){
+let audioVersion=0,blobUrl=null,waiting=false,wantPlay=false;
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const fmt=n=>n.toLocaleString('en-US'),pct=n=>(n*100).toFixed(1)+'%',base=s=>s.split(/[\\/]/).pop(),label=s=>s.replaceAll('_',' ');
+const languages=new Intl.DisplayNames(['en'],{type:'language'});
+const lang=c=>!c||c==='und'?'Uncertain':c==='bn'?'Bengali':languages.of(c)||c;
+const verified='<span class="verified" title="Model verified · The selected validator meets the agreement rule">'+icon('silver')+'Model verified</span>';
+const humanTime=s=>Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m '+Math.floor(s%60)+'s';
+const stamp=t=>{const n=Math.round(t*100);return Math.floor(n/6000)+':'+String(Math.floor(n%6000/100)).padStart(2,'0')+'.'+String(n%100).padStart(2,'0')};
+const at=r=>stamp(r.source_start/r.source_rate);
+const speak=r=>r.speaker_id?'S'+r.speaker_id.split('_s').pop():'Unknown';
+const decisions={all:'All clips',silver:'Training',review:'Review',retranscribe:'Retranscribe',reserved:'Reserved'};
+const hints={audio_lid:'Independent language model',screened:'Screened language',speaker_context:'Speaker context',channel_context:'Nearby channel speech',tentative_clip:'Tentative clip guess',unsupported:'Unsupported language',unsupported_guess:'Unsupported guess',unresolved:'No reliable hint',conflict:'Conflicting language hints'};
+const badge=r=>'<span class="pill '+r.route+'"><i class="dot"></i>'+decisions[r.route]+'</span>';
+const countBy=(data,f)=>{const m=new Map();for(const r of data){const k=f(r);m.set(k,(m.get(k)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1])};
+const audio=$('audio'), size=20;
+let view=[],route='all',page=0,pos=-1,current=null,mode='library',frame=0,toastTimer;
+const compare=r=>r.independent_difference==null?'none':r.model_verified?'agree':'differ';
+const bucket=r=>r.duration<2?'short':r.duration<5?'medium':r.duration<10?'long':'xl';
+const durations={short:'Under 2 seconds',medium:'2 to <5 seconds',long:'5 to <10 seconds',xl:'10 seconds or more'};
+const coverage=r=>r.text?(['audio_lid','screened'].includes(r.routing)?'screened':'tentative'):(r.hint?'empty':'unrouted');
+const coverageNames={screened:'Screened language with text',tentative:'Tentative language with text',empty:'No text returned',unrouted:'No supported language hint'};
+const deltaNames={agree:'Agreement rule met',differ:'Agreement rule missed',none:'No text pair'};
+const issueNames={empty:'Empty text',replacement:'Unreadable character',clear:'No empty or broken text'};
+const unique=(items,f=x=>x)=>[...new Set(items)].map(k=>[k,f(k)]).sort((a,b)=>a[1].localeCompare(b[1]));
+function options(id,first,entries){$(id).replaceChildren(new Option(first,''),...entries.map(([k,v])=>new Option(v,k)))}
+function speakers(){
+ const all=rows.filter(r=>!$('source').value||r.source===$('source').value);
+ const map=new Map(all.filter(r=>r.speaker_id).map(r=>[r.speaker_id,base(r.source)+' · Ch '+r.channel+' · '+speak(r)]));
+ options('speaker','All speakers',[['unknown','Unknown'],...Array.from(map).sort((a,b)=>a[1].localeCompare(b[1]))]);
+}
+options('language','All languages',unique(rows.map(r=>r.language),lang));
+options('source','All recordings',unique(rows.map(r=>r.source),base));speakers();
+options('hint','All hints',unique(rows.map(r=>r.hint).filter(Boolean),lang));
+options('reason','All reasons',unique(rows.flatMap(r=>r.reasons),label));
+options('coverage','Any output',[['missing','All missing Indic text'],['neither','No text from either model'],...Object.entries(coverageNames)]);
+options('length','Any length',Object.entries(durations));
+options('delta','All comparisons',Object.entries(deltaNames));
+options('issue','Any Whisper text',Object.entries(issueNames));
+options('sort','Decision, then source',[['source','Recording & time'],['descending','Longest first'],['ascending','Shortest first'],['difference','Largest difference'],['score','Language score']]);
+const tiers={sravaani501:'SraVaani pilot expansion',sravaani_remaining:'SraVaani comparison',language957:'Language recheck',short58:'Short turns',matched473:'Agreement recheck',missing1509:'Fresh Indic draft',released_reserve:'Split revision',resegmented:'Rebuilt utterances',short_context_confirmed:'Short context',alt_speaker:'Speaker recheck',original:'Original',rechecked:'Strict recheck',extended:'Extended'};
+options('tier','All tiers',[['default_set','Default subset'],['flagged','Review first'],...Object.entries(tiers)]);
+$('tierField').hidden=!info.tiers;
+const controls=['language','source','speaker','hint','reason','coverage','length','delta','issue','sort','tier'];
+const rank=Object.keys(decisions);
+const sourceOrder=(a,b)=>a.source.localeCompare(b.source)||a.source_start/a.source_rate-b.source_start/b.source_rate;
+rows.forEach(r=>r.search=[r.text,r.whisper_text,r.validator_text,r.id,r.source,r.speaker_id,lang(r.language),lang(r.hint)].join(' ').normalize().toLowerCase());
+rows.sort((a,b)=>rank.indexOf(a.route)-rank.indexOf(b.route)||Number(!!a.text_issue)-Number(!!b.text_issue)||sourceOrder(a,b));
+$('overview').innerHTML=[['clock',humanTime(info.seconds)],['folder',info.recordings+' recordings'],['wave','16 kHz mono']].map(([i,t])=>'<span>'+icon(i)+t+'</span>').join('');
+$('overview').insertAdjacentHTML('afterbegin','<button class="verifiedCount" id="showVerified" title="Show clips meeting the agreement rule">'+icon('silver')+fmt(rows.filter(r=>r.model_verified).length)+' model verified</button>');
+$('showVerified').onclick=()=>{clear();$('delta').value='agree';change('library');filtering()};
+$('stats').innerHTML=rank.map(k=>'<button class="stat '+k+'" data-route="'+k+'"><span class="icon">'+icon(k==='all'?'stack':k)+'</span><span><small>'+decisions[k]+'</small><b>'+fmt(k==='all'?rows.length:(info.routes[k]||0))+'</b></span></button>').join('');
+$('footer').textContent='Machine transcripts require verification · '+fmt(info.withheld)+' withheld intervals have no exported audio.';
+function filtering(){
+ const f=Object.fromEntries(controls.map(k=>[k,$(k).value])),q=$('search').value.trim().normalize().toLowerCase();
+ view=rows.filter(r=>(route==='all'||r.route===route)&&(!q||r.search.includes(q))&&(!f.source||r.source===f.source)
+  &&(!f.language||f.language===r.language)&&(!f.speaker||f.speaker===(r.speaker_id||'unknown'))&&(!f.hint||r.hint===f.hint)
+  &&(!f.tier||r.training_tier===f.tier||(f.tier==='default_set'&&r.default_training)||(f.tier==='flagged'&&r.review_first?.length))&&(!f.reason||r.reasons.includes(f.reason))&&(!f.length||bucket(r)===f.length)&&(!f.delta||compare(r)===f.delta)
+  &&(!f.issue||(r.text_issue||'clear')===f.issue)&&(!f.coverage||(f.coverage==='missing'?!r.text:f.coverage==='neither'?!r.text&&!r.whisper_text:coverage(r)===f.coverage)));
+ if(f.sort)view.sort(({source:sourceOrder,ascending:(a,b)=>a.duration-b.duration,descending:(a,b)=>b.duration-a.duration,
+ difference:(a,b)=>(b.independent_difference??-1)-(a.independent_difference??-1),score:(a,b)=>b.language_score-a.language_score})[f.sort]);
+ const more=controls.slice(1).filter(k=>f[k]);
+ $('filterNote').hidden=!(q||more.length||f.language||route!=='all');
+ $('match').textContent=fmt(view.length)+' matches'+(more.length?' · '+more.map(k=>$(k).selectedOptions[0].text).join(' · '):'');
+ $('filterBtn').classList.toggle('on',more.length>0||!$('filters').hidden);
+ document.querySelectorAll('.stat').forEach(b=>b.setAttribute('aria-pressed',mode==='library'&&b.dataset.route===route));
+ $('empty').hidden=!!view.length;
+ $('export').disabled=mode==='library'&&!view.length;
+ choose(0,false,true);
+}
+function drawTable(){
+ const start=page*size,n=view.length;
+ $('table').innerHTML=view.slice(start,start+size).map((r,i)=>{
+  const active=start+i===pos, playing=active&&!audio.paused;
+  const line=r.text?esc(r.text):'<em class="muted">'+(r.hint?'No Indic text':'Language needed')+'</em>';
+  return '<tr data-index="'+(start+i)+'" class="'+(active?'sel':'')+'" aria-selected="'+active+'"><td><button class="play" aria-label="'+(playing?'Pause':'Play')+' '+esc(base(r.source))+' '+at(r)+'">'+icon(playing?'pause':'play')+'</button></td>'+
+   '<td><span class="clip" dir="auto">'+line+'</span><small>'+esc(base(r.source))+' · '+at(r)+(r.model_verified?verified:'')+(notes.has(r.id)?' · <span class="saved">Note</span>':'')+'</small></td>'+
+   '<td>'+(r.language==='und'&&r.hint?esc(lang(r.hint))+'<small>Tentative</small>':esc(lang(r.language)))+'</td><td>'+r.duration.toFixed(2)+'s</td><td>'+badge(r)+(r.training_tier?'<small>'+esc(r.review_first?.length?.length?'Review first':tiers[r.training_tier]||r.training_tier)+'</small>':'')+'</td></tr>';
+ }).join('');
+ $('range').textContent=(n?fmt(start+1)+'–'+fmt(Math.min(n,start+size)):'0')+' of '+fmt(n)+' clips';
+ $('page').textContent='Page '+(n?page+1:0)+' of '+Math.ceil(n/size);
+ $('prevPage').disabled=page===0;$('nextPage').disabled=start+size>=n;
+}
+function drawDetail(r){
+ const hint=hints[r.routing]||'Unresolved';
+ const wh=r.validator_text||r.whisper_text, issue=r.text_issue==='replacement';
+ const note=!r.hint?hint+'. Select a supported language before trying Indic again.':!r.text?'The decoder returned no text. Listen before retranscribing.':
+  !['audio_lid','screened'].includes(r.routing)?'Tentative '+lang(r.hint)+' draft based on '+hint.toLowerCase()+'. Check the language before using it.':'';
+ const copy=r.text?'<button id="copy" class="plain" title="Copy Indic transcript" aria-label="Copy Indic transcript">'+icon('copy')+'</button>':'';
+ const pairs=[['Screened language',lang(r.language)],[r.routing==='audio_lid'?'Audio language ID':'Whisper guess',lang(r.routing==='audio_lid'?r.language:r.language_guess)+' · '+pct(r.language_score)],
+   ['Indic language hint',r.hint?lang(r.hint):'None'],['Hint source',hint],['Speaker',speak(r)],['Clip length',r.duration.toFixed(3)+' s']];
+ const flags=items=>'<div class="flags">'+items.map(t=>'<span class="tag">'+esc(label(t))+'</span>').join('')+'</div>';
+ const independent=r.independent_lid;
+ if(independent){
+  const [code,confidence]=independent.top[0];
+  pairs.unshift(['Independent language',lang(code)+' · '+pct(confidence)],
+    ['Channel consensus',independent.channel_hint?lang(independent.channel_hint):'No consensus']);
+ }
+ $('detail').innerHTML='<div class="spread"><div class="cap">IndicConformer · Primary</div><div class="flex"><button class="link" id="addNote">'+(notes.has(r.id)?'Edit note':'+ Review')+'</button>'+copy+'</div></div>'+
+  (r.text?'<p class="quote" dir="auto">'+esc(r.text)+'</p>':'')+(note?'<p class="note">'+esc(note)+'</p>':'')+
+  '<div class="compare"><div class="spread"><span class="cap">' + (r.validator_text?'SraVaani 1.0 · TDT':'Whisper large-v3') + '</span><span class="diff">'+(r.independent_difference==null?'No text pair':pct(r.independent_difference)+' difference')+'</span></div><p class="quote" dir="auto">'+esc(wh||'No transcript returned')+'</p>'+(r.model_verified?verified:'')+'</div>'+
+  (r.training_tier==='extended'?'<p class="note">Extended training candidate · 80% minimum language score and 25% maximum text difference. Listen before use.</p>':'')+
+  (r.review_first?.length?'<p class="note">Review before training · '+esc(r.review_first.join(', '))+'</p>':'')+
+  (issue?'<p class="note">The original Whisper text contains unreadable characters. Check the audio before training.</p>':'')+
+  '<dl class="fields">'+pairs.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl>'+
+  (independent?'<div class="cap">Audio language and text checks</div>'+flags(independent.flags?.length?independent.flags:['no_additional_flags']):'')+
+  (r.reasons.length?'<div class="cap">Original decision reasons</div>'+flags(r.reasons.filter(t=>!independent?.flags.includes(t))):'')+
+  (r.resolved_flags.length?'<div class="cap">Resolved warnings</div>'+flags(r.resolved_flags):'')+
+  '<details><summary>Clip metadata</summary><dl class="fields">'+[['Channel',r.channel],['Original sample rate',r.source_rate+' Hz'],['Start frame',r.source_start],['End frame',r.source_end]].map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+
+  '</dl><small>Recording</small><code>'+esc(r.source)+'</code><small>Speaker ID</small><code>'+esc(r.speaker_id||'Unknown')+'</code><small>Clip ID</small><code>'+esc(r.id)+'</code><small>Audio SHA-256</small><code>'+esc(r.clip_sha256)+'</code></details>';
+ $('detail').scrollTop=0;
+ $('addNote').onclick=()=>openReview(r);
+ if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(r.text);toast('Transcript copied')}catch{toast('Select the text and press Ctrl+C to copy.')}};
+}
+function waveform(){
+ if(!current||mode!=='library')return;
+ const c=$('wave'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
+ if(!w||!h)return;
+ if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+ const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const t=audio.currentTime||0,ratio=Math.min(1,t/current.duration),bins=current.peaks;
+ const step=w/bins.length;
+ ctx.lineCap='round';ctx.lineWidth=Math.max(1,step*.58);
+ for(let i=0;i<bins.length;i++){
+  const x=(i+.5)*step,dy=Math.max(.6,Math.sqrt(bins[i]/100)*(h*.46));
+  ctx.strokeStyle=x<=ratio*w?'#6de6d4':'#b1adff';
+  ctx.beginPath();ctx.moveTo(x,h/2-dy);ctx.lineTo(x,h/2+dy);ctx.stroke();
+ }
+ ctx.fillStyle='#fff';ctx.fillRect(Math.min(w-2,ratio*w),0,1.5,h);
+ $('now').textContent=stamp(t);$('seek').value=Math.round(ratio*1000);
+ $('seek').setAttribute('aria-valuetext',stamp(t)+' of '+stamp(current.duration));
+}
+function tick(){waveform();if(!audio.paused)frame=requestAnimationFrame(tick)}
+function syncPlay(){
+ const playing=!audio.paused;
+ $('play').innerHTML=icon(playing?'pause':'play');$('play').setAttribute('aria-label',playing?'Pause':'Play');
+ const button=$('table').querySelector('tr.sel button');
+ if(button&&current){button.innerHTML=$('play').innerHTML;button.setAttribute('aria-label',(playing?'Pause ':'Play ')+base(current.source)+' '+at(current))}
+ cancelAnimationFrame(frame);tick();
+}
+function play(){if(waiting){wantPlay=true;return}audio.play().catch(e=>{if(e.name!=='AbortError')$('audioError').hidden=false})}
+function releaseAudio(){
+ audioVersion++;waiting=false;wantPlay=false;
+ audio.pause();audio.removeAttribute('src');audio.load();
+ if(blobUrl)URL.revokeObjectURL(blobUrl);
+ blobUrl=null;$('download').removeAttribute('href');
+}
+async function attachAudio(row){
+ releaseAudio();
+ const version=audioVersion;
+ let url='all-clips/'+row.file_name;
+ if(loadAudio){
+  waiting=true;
+  try{
+   const wav=await loadAudio(url,row.clip_sha256);
+   if(version!==audioVersion)return;
+   blobUrl=url=URL.createObjectURL(wav);
+  }catch{
+   if(version===audioVersion){waiting=false;$('audioError').hidden=false}
+   return;
+  }
+ }
+ waiting=false;audio.src=url;audio.playbackRate=Number($('speed').value);$('download').href=url;
+ if(wantPlay)play();
+}
+function toggle(){if(current){if(audio.paused)play();else audio.pause()}}
+function choose(i,listen=false,reset=false){
+ const lastPage=page;
+ if(!view.length){
+  releaseAudio();current=null;pos=-1;page=0;
+  $('inspector').hidden=true;drawTable();return;
+ }
+ if(i<0||i>=view.length)return;
+ const r=view[i];
+ pos=i;page=Math.floor(pos/size);$('inspector').hidden=false;
+ if(current!==r||reset){
+  audio.pause();current=r;$('audioError').hidden=true;
+  attachAudio(r);
+  $('recording').textContent=base(r.source);
+  $('offset').textContent='Channel '+r.channel+' · '+at(r)+' – '+stamp(r.source_end/r.source_rate);
+  $('badge').innerHTML=badge(r);$('end').textContent=stamp(r.duration);
+  drawDetail(r);waveform();
+ }
+ $('back').disabled=!pos;$('next').disabled=pos===view.length-1;
+ drawTable();
+ const sc=$('scroll'),sel=sc.querySelector('.sel');
+ if(reset||lastPage!==page)sc.scrollTop=0;
+ if(sel){
+  const b=sel.getBoundingClientRect(),bounds=sc.getBoundingClientRect();
+  if(b.bottom>bounds.bottom)sc.scrollTop+=b.bottom-bounds.bottom;
+  if(b.top<bounds.top+38)sc.scrollTop-=bounds.top+38-b.top;
+ }
+ if(listen)play();
+}
+$('table').onclick=e=>{
+ const tr=e.target.closest('tr');if(!tr)return;
+ const i=Number(tr.dataset.index),btn=e.target.closest('button');
+ if(i===pos&&btn)toggle();else choose(i,!!btn);
+ if(window.innerWidth<=970&&!btn)$('inspector').scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+$('prevPage').onclick=()=>choose((page-1)*size);
+$('nextPage').onclick=()=>choose((page+1)*size);
+$('back').onclick=()=>choose(pos-1,!audio.paused);
+$('next').onclick=()=>choose(pos+1,!audio.paused);
+$('play').onclick=toggle;
+$('speed').onchange=()=>audio.playbackRate=Number($('speed').value);
+$('seek').oninput=()=>{if(current){audio.currentTime=current.duration*Number($('seek').value)/1000;waveform()}};
+audio.onplay=audio.onpause=audio.onended=syncPlay;
+audio.onloadedmetadata=()=>{audio.playbackRate=Number($('speed').value);waveform()};
+audio.onseeked=waveform;
+audio.onerror=()=>{if(current&&audio.hasAttribute('src'))$('audioError').hidden=false};
+new ResizeObserver(waveform).observe($('wave'));
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,button,select,a,summary,dialog')||$('guide').open||mode!=='library'||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.code==='Space'){e.preventDefault();toggle()}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();choose(pos+(e.key==='ArrowLeft'?-1:1),!audio.paused)}
+});
+function showFilters(show){
+ $('filters').hidden=!show;$('filterBtn').setAttribute('aria-expanded',show);
+ $('filterBtn').classList.toggle('on',show||controls.slice(1).some(k=>$(k).value));
+}
+$('filterBtn').onclick=()=>showFilters($('filters').hidden);
+$('search').oninput=filtering;
+for(const k of controls)$(k).onchange=()=>{if(k==='source')speakers();filtering()};
+$('sortLen').onclick=()=>{$('sort').value=$('sort').value==='ascending'?'descending':'ascending';filtering()};
+function clear(){
+ route='all';$('search').value='';controls.forEach(k=>$(k).value='');speakers();showFilters(false);
+}
+$('reset').onclick=()=>{clear();filtering()};
+$('stats').onclick=e=>{
+ const b=e.target.closest('[data-route]');if(!b)return;
+ clear();route=b.dataset.route;change('library');filtering();
+};
+const charts=[
+ ['Indic transcripts','The language hint determines which vocabulary the decoder uses.','coverage',countBy(rows,coverage),k=>coverageNames[k],'#6658e7'],
+ ['Screened language','Unresolved clips retain the original uncertainty flag.','language',countBy(rows,r=>r.language),lang,'#179582'],
+ ['Clip duration','Duration after segmentation, including natural pauses.','length',Object.keys(durations).map(k=>[k,rows.filter(r=>bucket(r)===k).length]),k=>durations[k],'#6388da'],
+ ['Model comparison','Normalized character difference where both models returned text.','delta',countBy(rows,compare),k=>deltaNames[k],'#835ac4'],
+ ['Original review reasons','A clip can have several reasons. Select a bar to inspect those clips.','reason',countBy(rows.flatMap(r=>r.reasons),v=>v),label,'#d4904e'],
+ ['Whisper text checks','These checks describe the comparison text only.','issue',countBy(rows,r=>r.text_issue||'clear'),k=>issueNames[k],'#ad6187']
+];
+function drawCharts(){
+ const tiles=charts.map(([title,sub,k,data,name,color])=>'<article class="panel chart"><h2>'+title+'</h2><p>'+sub+'</p>'+
+  data.map(([v,n])=>'<button class="metric" data-filter="'+k+'" data-value="'+esc(v)+'"><span>'+esc(name(v))+'</span><span class="track"><i style="background:'+color+';width:'+100*n/Math.max(rows.length,1)+'%;min-width:'+(n?2:0)+'px"></i></span><b>'+fmt(n)+'</b></button>').join('')+'</article>');
+ $('charts').innerHTML=[[0,3,2,5],[1,4]].map(col=>'<div class="stack">'+col.map(i=>tiles[i]).join('')+'</div>').join('');
+}
+$('charts').onclick=e=>{
+ const b=e.target.closest('.metric');if(!b)return;
+ clear();$(b.dataset.filter).value=b.dataset.value;change('library');filtering();window.scrollTo(0,0);
+};
+function change(next){
+ mode=next;
+ const lib=next==='library';
+ $('library').setAttribute('aria-selected',lib);$('insights').setAttribute('aria-selected',!lib);
+ $('layout').hidden=!lib;$('charts').hidden=lib;$('title').textContent=lib?'Clip explorer':'Dataset insights';
+ document.querySelectorAll('.stat').forEach(b=>b.setAttribute('aria-pressed',lib&&b.dataset.route===route));
+ $('export').disabled=lib&&!view.length;
+ if(lib)waveform();else{audio.pause();drawCharts()}
+}
+$('library').onclick=()=>change('library');$('insights').onclick=()=>change('insights');
+$('help').onclick=()=>{audio.pause();$('guide').showModal()};$('close').onclick=()=>$('guide').close();
+function toast(message){clearTimeout(toastTimer);$('toast').hidden=false;$('toast').textContent=message;toastTimer=setTimeout(()=>$('toast').hidden=true,3200)}
+function csvCell(v){
+ let s=Array.isArray(v)?v.join('|'):String(v??'');
+ if(typeof v==='string'&&/^[\s]*[=+@-]/.test(s))s="'"+s;
+ return '"'+s.replaceAll('"','""')+'"';
+}
+$('export').onclick=()=>{
+ const items=mode==='library'?view:rows;
+ const cols=['id','source','channel','speaker_id','source_start','source_end','source_rate','duration','route','training_tier','language','hint','routing','text','whisper_text','validator_text','language_guess','language_score','independent_difference','verification','model_verified','human_verified','text_issue','reasons','file_name','clip_sha256'];
+ const lines=[cols.join(','),...items.map(r=>cols.map(k=>csvCell(k==='file_name'?'all-clips/'+r[k]:r[k])).join(','))];
+ const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}));
+ const a=document.createElement('a');a.href=url;a.download='speech-atlas-'+items.length+'.csv';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);toast('Exported '+fmt(items.length)+' rows');
+};
+const notes=new Map();
+let unsaved=false;
+function openReview(r){
+ const n=notes.get(r.id);
+ $('noteSource').textContent=base(r.source)+' · '+at(r);
+ $('verdict').value=n?.decision||'defer';
+ $('heard').value=n?.language||'';$('corrected').value=n?.transcript||'';$('notes').value=n?.notes||'';
+ $('discard').hidden=!n;$('corrected').setCustomValidity('');$('reviewDialog').showModal();
+}
+function refreshNotes(){
+ $('reviewDialog').close();drawTable();drawDetail(current);
+ $('notesExport').hidden=!notes.size;$('notesExport').innerHTML=icon('download')+'Notes ('+notes.size+')';
+ unsaved=notes.size>0;
+}
+$('replay').onclick=()=>{audio.currentTime=0;play()};
+$('cancelReview').onclick=()=>$('reviewDialog').close();
+$('discard').onclick=()=>{notes.delete(current.id);refreshNotes()};
+$('corrected').oninput=$('verdict').onchange=()=>$('corrected').setCustomValidity('');
+$('reviewForm').onsubmit=e=>{
+ e.preventDefault();
+ if($('verdict').value==='correct'&&!$('corrected').value.trim()){
+  $('corrected').setCustomValidity('Enter a suggested transcript.');$('corrected').reportValidity();return;
+ }
+ notes.set(current.id,{id:current.id,clip_sha256:current.clip_sha256,decision:$('verdict').value,
+  language:$('heard').value.trim(),transcript:$('corrected').value.trim(),notes:$('notes').value.trim()});
+ refreshNotes();toast('Saved in this tab. Download Notes before leaving.');
+};
+$('notesExport').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([[...notes.values()].map(n=>JSON.stringify(n)).join('\n')+'\n'],{type:'application/x-ndjson'}));
+ const a=document.createElement('a');a.href=url;a.download='review-notes.jsonl';a.click();
+ unsaved=false;setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+window.addEventListener('beforeunload',e=>{if(unsaved){e.preventDefault();e.returnValue=true}});
+filtering();
+}
+const initial=JSON.parse($('manifest').textContent);
+if(initial)startAtlas(initial);
+</script></body></html>

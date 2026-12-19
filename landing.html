@@ -1,0 +1,153 @@
+<style>
+body:not(.loaded)>header,body:not(.loaded)>main,.loaded #welcome{display:none}
+#welcome .wrap{width:min(1170px,92%)}
+#welcome .bar{height:72px}
+.welcomeHero{margin-top:29px;padding:37px 40px;background:linear-gradient(113deg,#171a3b,#302b68 65%,#49429e);position:relative;isolation:isolate;overflow:hidden;border-radius:20px;color:white}
+.welcomeHero h1{font-size:clamp(27px,3.1vw,41px);letter-spacing:-1.3px;margin:9px 0}
+.welcomeHero p{max-width:490px;font-size:15px;line-height:1.6;color:#dadbf2}
+.welcomeHero .cap{color:#96e9dc;font-size:11px;letter-spacing:1.6px}
+#decoration{position:absolute;right:0;top:0;width:46%;height:100%;z-index:-1;opacity:.94;mask-image:linear-gradient(to right,transparent,#000 28%)}
+#openArchive{background:#fff;color:#3d348d;padding:11px 17px;margin:22px 0 0}
+.welcomeHero small{margin:10px 0 0;color:#c7c8ea}
+#welcome .stats{margin-top:20px;grid-template-columns:repeat(4,1fr);gap:16px}
+#welcome .stat{padding:18px 19px}
+#welcome .stat b{font-size:26px}
+#welcome .stat small{white-space:normal}
+#welcome .chart{padding:21px 24px}
+#welcome .metric{grid-template-columns:minmax(100px,1fr) 2fr 52px}
+#welcome .track i{background:#6658df}
+#welcome article p{margin-bottom:11px}
+#welcome footer{padding:0 0 32px}
+#welcome h2{font-size:18px}
+#introError{color:#ffc6b9;font-weight:500}
+.segmentBar{display:flex;border-radius:7px;height:13px;overflow:hidden;gap:2px;margin:21px 0}
+.tierLine{display:grid;grid-template-columns:12px 1fr 1fr 35px;gap:10px;align-items:center;padding:9px 0;font-size:13px}
+.tierLine .dot{width:9px;height:9px}
+.tierLine b{text-align:right}
+@media(max-width:880px){#decoration{opacity:.28}#welcome .stats{grid-template-columns:repeat(2,1fr);gap:10px}.welcomeHero{margin-top:15px;padding:25px}#welcome .stat{padding:14px}#welcome .chart{padding:18px}#welcome .bar{height:60px;padding-top:0}}
+</style>
+<section id="welcome">
+<header><div class="bar wrap"><div class="brand"><span class="mark" data-i="wave"></span>Speech Atlas</div><span class="muted">Multilingual ASR · Project overview</span></div></header>
+<div class="wrap">
+<section class="welcomeHero">
+<canvas id="decoration" aria-hidden="true"></canvas>
+<div class="cap">Dataset curation &nbsp; / &nbsp; Release 04</div>
+<h1>Multilingual speech library</h1>
+<p>Explore how 82 recordings became 951 training clips. Open the private review archive to hear clips and compare transcripts.</p>
+<button id="openArchive"><span data-i="folder"></span>Open review ZIP</button>
+<input type="file" hidden id="archive" accept=".zip">
+<small>Read locally in this tab. Audio and transcripts stay on your device.</small>
+<p id="introError" role="alert"></p>
+</section>
+<div class="stats">
+ <div class="stat all"><span class="icon" data-i="wave"></span><div><small>Initial segments</small><b>5,585</b></div></div>
+ <div class="stat reserved"><span class="icon" data-i="clock"></span><div><small>Training audio</small><b>1h 06m</b></div></div>
+ <div class="stat review"><span class="icon" data-i="review"></span><div><small>Training languages</small><b>5</b></div></div>
+ <div class="stat silver"><span class="icon" data-i="silver"></span><div><small>Training clips</small><b>951</b></div></div>
+</div>
+<div class="charts">
+ <article class="panel chart"><h2>Training languages</h2><p>IndicConformer targets &middot; 66 minutes of mono audio</p><div id="langBars"></div></article>
+ <article class="panel chart"><h2>Dataset split</h2><p>Automatic screening &middot; no human accuracy claim</p>
+<div class="segmentBar"><span style="flex:951;background:#14997c"></span><span style="flex:204;background:#6355d6"></span></div>
+<div class="tierLine"><i class="dot" style="color:#14997c"></i>Training<span class="muted">No open flags</span><b>951</b></div>
+<div class="tierLine"><i class="dot" style="color:#6355d6"></i>Held out<span class="muted">Separate test clips</span><b>204</b></div>
+</article>
+</div>
+<article class="panel" style="padding:20px 24px;margin-bottom:18px">
+<h2>Held-out evaluation</h2>
+<p style="margin:8px 0;line-height:1.5"><strong>14.7% automated acceptance rate.</strong> Of 204 clips from 10 recordings, 30 passed and 174 were flagged. Transcription accuracy was not measured.</p>
+<p class="muted" style="margin:0;line-height:1.5">The most common flags were duration under 1 second (64), low transcript confidence (39), low word confidence (37) and text integrity issues (36). A clip can have multiple flags.</p>
+</article>
+<footer>Training counts follow train.jsonl. Model agreement measures consistency.</footer>
+</div>
+</section>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id);
+ const design=el('decoration'),ctx=design.getContext('2d');
+ design.width=1050;design.height=540;
+ for(let i=0;i<112;i++){
+  const t=i/112, a=Math.sin(12*t+.6)**2, y=6+190*a*(.52+.48*Math.cos(39*t)**2)+32*Math.sin(90*t)**2;
+  ctx.fillStyle=i<65?'#7adcd1':'#aea9ff';ctx.beginPath();ctx.roundRect(i*9.5,270-y,5,2*y,2.5);ctx.fill();
+ }
+ for(const [name,n] of [['Kannada',438],['Bengali',225],['Tamil',158],['Hindi',100],['Gujarati',30]]){
+  el('langBars').insertAdjacentHTML('beforeend','<div class="metric"><span>'+name+'</span><span class="track"><i style="width:'+100*n/438+'%"></i></span><b>'+n+'</b></div>');
+ }
+ // Read only our standard, non-ZIP64 archives. Ignore all executable content in them.
+ async function indexZip(file){
+  const slice=async(offset,len)=>new DataView(await file.slice(offset,offset+len).arrayBuffer());
+  const end=await slice(file.size-22,22);
+  if(end.getUint32(0,true)!==0x06054b50)throw Error();
+  const size=end.getUint32(12,true);
+  if(size>16e6)throw Error();
+  const dir=await slice(end.getUint32(16,true),size), index=new Map(),decoder=new TextDecoder();
+  let i=0;
+  while(i<size){
+   if(dir.getUint32(i,true)!==0x02014b50)throw Error();
+   const n=dir.getUint16(i+28,true),key=decoder.decode(new Uint8Array(dir.buffer,i+46,n));
+   if(index.has(key))throw Error();
+   index.set(key,{offset:dir.getUint32(i+42,true),method:dir.getUint16(i+10,true),packed:dir.getUint32(i+20,true),raw:dir.getUint32(i+24,true)});
+   i+=46+n+dir.getUint16(i+30,true)+dir.getUint16(i+32,true);
+  }
+  async function extract(name,limit){
+   const e=index.get(name);
+   if(!e||e.raw>limit||e.packed>limit||![0,8].includes(e.method))throw Error();
+   const h=await slice(e.offset,30);
+   if(h.getUint32(0,true)!==0x04034b50)throw Error();
+   const start=e.offset+30+h.getUint16(26,true)+h.getUint16(28,true);
+   let stream=file.slice(start,start+e.packed).stream();
+   if(e.method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+   const reader=stream.getReader(),parts=[];
+   let bytes=0;
+   for(;;){
+    const chunk=await reader.read();
+    if(chunk.done)break;
+    bytes+=chunk.value.length;
+    if(bytes>e.raw){await reader.cancel();throw Error()}
+    parts.push(chunk.value);
+   }
+   if(bytes!==e.raw)throw Error();
+   return new Blob(parts);
+  }
+  const page=await (await extract('dashboard.html',60e6)).text();
+  const marker='<script type="application/json" id="manifest">';
+  const a=page.indexOf(marker),b=page.indexOf('<\/script>',a);
+  if(a<0||b<0)throw Error();
+  const payload=JSON.parse(page.slice(a+marker.length,b));
+  const {rows,info}=payload;
+  if(!Array.isArray(rows)||rows.length!==info.playable||!Number.isInteger(info.recordings)||!Number.isInteger(info.withheld))throw Error();
+  const counts={silver:0,review:0,reserved:0,retranscribe:0};
+  for(const r of rows){
+   if(!Object.hasOwn(counts,r.route)||typeof r.route!=='string'||!index.has('all-clips/'+r.file_name)||
+      !Number.isInteger(r.channel)||!Number.isInteger(r.source_rate)||!Number.isInteger(r.source_start)||!Number.isInteger(r.source_end)||
+      !Number.isFinite(r.duration)||!Number.isFinite(r.language_score)||!Array.isArray(r.peaks)||
+      !Array.isArray(r.reasons)||!Array.isArray(r.resolved_flags)||typeof r.source!=='string'||typeof r.text!=='string'||
+      ![r.language,r.language_guess,r.hint||'und'].every(c=>/^[a-z]{2,3}$/.test(c)))throw Error();
+   counts[r.route]++;
+  }
+  info.routes=counts;
+  return [payload,async(path,digest)=>{
+   const part=await extract(path,4e6),bytes=await part.arrayBuffer();
+   if(decoder.decode(bytes.slice(0,4))!=='RIFF'||decoder.decode(bytes.slice(8,12))!=='WAVE')throw Error();
+   const hash=await crypto.subtle.digest('SHA-256',bytes);
+   if(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')!==digest)throw Error();
+   return new Blob([bytes],{type:'audio/wav'});
+  }];
+ }
+ const input=el('archive'),button=el('openArchive');
+ button.onclick=()=>input.click();
+ input.onchange=async()=>{
+  if(!input.files.length)return;
+  button.disabled=true;el('introError').textContent='Opening clips locally…';
+  try{
+   const result=await indexZip(input.files[0]);
+   document.body.classList.add('loaded');
+   startAtlas(...result);
+   window.scrollTo(0,0);
+  }catch(e){
+   document.body.classList.remove('loaded');
+   el('introError').textContent='Choose the complete review ZIP containing dashboard.html and all-clips. Use a current browser or extract the archive and open dashboard.html offline.';
+  }finally{button.disabled=false;input.value=''}
+ };
+})();
+</script>

@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blind transcript review</title>
+<style>
+body{margin:5vh auto;padding:18px;max-width:760px;color:#20344a;background:#f5f7fa;font:16px/1.5 system-ui}
+main{background:white;padding:28px;border:1px solid #dce4eb;border-radius:16px}
+h1{margin:4px 0;font-size:28px}small{color:#176b5f;font-weight:700}label{display:block;margin-top:16px;font-weight:600}
+select,textarea,input,button{font:inherit;padding:10px;border-radius:7px;border:1px solid #b3c4cf;background:white;color:inherit}
+textarea,audio,select,progress{width:100%;box-sizing:border-box}progress{accent-color:#13675d;height:10px}
+button{cursor:pointer;margin:8px 4px 4px 0}button:disabled{opacity:.4}#next,#download{background:#126151;color:white}p{color:#50657a}
+</style>
+<main><small id="count"></small><progress id="bar"></progress><h1>Listen before labeling</h1>
+<p>Only verify languages you understand. Type exactly what you hear in the original script, including repetitions and language switches. Skip guesses. Mark overlap, cut words or unintelligible audio as unusable.</p>
+<audio controls id="audio"></audio>
+<label for="state">Assessment</label><select id="state"><option value="">Pending</option><option value="verified">Clear, complete, single speaker</option><option value="unusable">Unusable audio or boundaries</option><option value="defer">Needs a fluent reviewer</option></select>
+<label for="lang">Language code</label><input id="lang" placeholder="hi, te, en, ta, kn, bn, mixed">
+<label for="words">Verbatim transcript</label><textarea id="words" dir="auto" rows="3"></textarea>
+<label for="note">Notes or rejection reason</label><input id="note">
+<p id="msg" role="status"></p>
+<button id="prev">Previous</button><button id="next">Save and next</button><button id="download">Export labels</button>
+<p>Save each clip before moving on. Export a copy before closing. Keep labels private.</p>
+</main>
+<script>
+const sample=/*SAMPLE*/[], $=id=>document.getElementById(id);
+const key='gnani-review-'+sample.map(r=>r.id).join(',');
+let labels={},i=0;
+try{labels=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+function show(){
+ const r=sample[i],v=labels[r.id]||{};
+ $('count').textContent='CLIP '+(i+1)+' / '+sample.length+'    ·    '+Object.keys(labels).length+' saved';
+ $('bar').max=sample.length;$('bar').value=Object.keys(labels).length;
+ $('audio').src=r.file;$('prev').disabled=i===0;
+ for(const k of ['state','lang','words','note'])$(k).value=v[k]||'';
+}
+function store(){
+ const r=sample[i],v={id:r.id,sha256:r.sha256};
+ for(const k of ['state','lang','words','note'])v[k]=$(k).value.trim();
+ if(v.state==='verified'&&(!v.lang||!v.words)||v.state==='unusable'&&!v.note){
+  $('msg').textContent='Add the language and transcript for verified clips, or a reason for unusable clips.';return false}
+ if(v.state)labels[r.id]=v;else delete labels[r.id];
+ $('msg').textContent='';
+ try{localStorage.setItem(key,JSON.stringify(labels))}catch{$('msg').textContent='Browser storage unavailable. Export before closing.'}
+ return true;
+}
+$('prev').onclick=()=>{if(store()){i--;show()}};
+$('next').onclick=()=>{if(store()){if(i<sample.length-1)i++;else $('msg').textContent='End of sample. Export labels now.';show()}};
+$('download').onclick=()=>{if(!store())return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(Object.values(labels))],{type:'application/json'}));a.download='human-labels.json';a.click();show()};
+show();
+</script></html>

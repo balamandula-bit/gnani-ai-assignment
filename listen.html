@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speech review · Local listening index</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fa;color:#172239;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1160px;margin:36px auto;padding:0 22px}header,nav,.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+h1{letter-spacing:-1.2px;font-size:32px;margin:4px 0}small{font-weight:650;letter-spacing:1.6px;color:#126854}
+p{color:#495975;margin:4px 0 20px}select,button{border:1px solid #cbd2df;border-radius:7px;padding:9px;background:white;font:inherit;color:inherit;max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:hover:enabled{background:#e7f4ed}
+.controls{justify-content:start;margin:22px 0}label{font-size:12px;color:#475878;font-weight:600;display:grid;gap:4px}
+section{background:white;border:1px solid #dde2ea;border-radius:12px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #ebeff3;font-size:14px}
+th{background:#edf1f7;color:#45536a;font-size:12px}td span{display:block;color:#52617a;font-size:12px}
+audio{width:268px;height:37px}b{color:#10654f;font-size:13px}.review{color:#8c5300}.withheld{color:#973850}nav{padding:16px 0}
+</style>
+<main>
+<header><div><small>LOCAL AUDIO  /  02</small><h1>Speech review</h1></div><strong id="count"></strong></header>
+<p>Speaker numbers apply to one recording and channel. All assignments are provisional. Withheld intervals have no exported audio.</p>
+<div class="controls">
+<label>Recording<select id="source"></select></label>
+<label>Channel and speaker<select id="speaker"></select></label>
+<label>Decision<select id="status"></select></label>
+<label>Reason<select id="reason"></select></label>
+<button id="reset">Reset filters</button>
+</div>
+<section><table><thead><tr><th>Recording / channel</th><th>Start / length</th><th>Speaker</th><th>Decision / reason</th><th>Mono clip</th></tr></thead><tbody id="body"></tbody></table></section>
+<nav><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></nav>
+</main>
+<script>
+const rows=/*MANIFEST*/[];
+const asr=rows.length && 'hypothesis' in rows[0];
+if(asr){
+ document.title='Transcript review';
+ document.querySelector('h1').textContent=document.title;
+ document.querySelector('small').textContent='LOCAL AUDIO  /  03';
+ document.querySelector('p').textContent='All clips need human verification. “und” means unresolved. Language scores estimate the spoken language. Text difference compares normalized characters across models and cannot measure accuracy. Tiny is for comparison only.';
+ document.querySelector('thead tr').insertCell(3).outerHTML='<th>Language / hypothesis</th>';
+ const filter=document.createElement('label');filter.textContent='Language';
+ const select=document.createElement('select');select.id='language';filter.append(select);
+ document.querySelector('.controls').prepend(filter);
+}
+const el=id=>document.getElementById(id), label=s=>s.replaceAll('_',' '), size=20;
+let page=0;
+function fill(id,values,show=label){
+ const select=el(id);
+ select.replaceChildren(new Option('All',''));
+ for (const v of [...new Set(values)].sort()) select.add(new Option(show(v),v));
+}
+const basename=s=>s.split('/').pop();
+fill('source',rows.map(r=>r.source),basename);
+if(asr){fill('language',rows.map(r=>r.language));el('language').onchange=()=>{page=0;render()}}
+fill('status',rows.map(r=>r.status));
+fill('reason',rows.flatMap(r=>r.reasons));
+function speakers(){
+ const src=el('source').value;
+ fill('speaker',rows.filter(r=>r.source===src&&r.speaker_id).map(r=>r.speaker_id),s=>s.split('_').slice(1).join(' / '));
+ el('speaker').disabled=!src;
+}
+function clock(t){
+ return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
+}
+function render(){
+ const result=rows.filter(r=>(!asr||!el('language').value||el('language').value===r.language)&&['source','status'].every(k=>!el(k).value||el(k).value===r[k])&&
+ (!el('speaker').value||el('speaker').value===r.speaker_id)&&(!el('reason').value||r.reasons.includes(el('reason').value)));
+ el('count').textContent=result.length.toLocaleString()+' intervals';
+ el('body').replaceChildren();
+ for (const r of result.slice(page*size,page*size+size)){
+  const tr=el('body').insertRow();
+  function cell(text,sub){
+   const td=tr.insertCell();td.textContent=text;
+   if(sub){const span=document.createElement('span');span.textContent=sub;td.append(span)}
+   return td;
+  }
+  cell(basename(r.source),'Channel '+r.channel);
+  cell(clock(r.start/r.sample_rate),r.duration.toFixed(2)+' s');
+  cell(r.active_clusters.map(n=>'S'+n).join(' + ')||'Unknown');
+  if(asr){
+   const td=cell('Language guess '+r.guess+' ('+Math.round(100*r.score)+'%) · screened '+r.language,r.hypothesis||'Empty transcript');
+   td.style.minWidth='230px';td.style.overflowWrap='anywhere';td.lastChild.dir='auto';
+   if(r.baseline){
+    td.prepend(r.model+' · ');
+    const info=document.createElement('strong');
+    info.style.cssText='display:block;margin-top:10px;font-size:12px';
+    info.textContent=r.baseline+' · '+r.other_language+' · '+Math.round(r.distance*100)+'% character difference vs '+r.model;
+    const ref=document.createElement('span');ref.dir='auto';ref.textContent=r.other_text||'Empty transcript';
+    td.append(info,ref);
+   }
+  }
+  const decision=cell('',r.reasons.map(label).join(', '));
+  const tag=document.createElement('b');tag.className=r.status;tag.textContent=r.status==='asr_candidate'?'ASR candidate':r.status==='audit'?'Ready for human audit':label(r.status);decision.prepend(tag);
+  const audioCell=cell('');
+  if(r.file){
+   const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=r.file;
+   player.onplay=()=>document.querySelectorAll('audio').forEach(a=>{if(a!==player)a.pause()});
+   audioCell.append(player);
+  }else audioCell.textContent='Withheld';
+ }
+ el('prev').disabled=page===0;el('next').disabled=(page+1)*size>=result.length;
+ el('page').textContent=result.length?'Page '+(page+1)+' of '+Math.ceil(result.length/size):'No matches';
+}
+for (const id of ['source','speaker','status','reason']) el(id).onchange=()=>{if(id==='source')speakers();page=0;render()};
+el('reset').onclick=()=>{document.querySelectorAll('select').forEach(s=>s.value='');speakers();page=0;render()};
+el('prev').onclick=()=>{page--;render();scrollTo(0,0)};
+el('next').onclick=()=>{page++;render();scrollTo(0,0)};
+speakers();render();
+</script></html>
