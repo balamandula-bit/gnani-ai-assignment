@@ -1,5 +1,7 @@
 # Speech Atlas
 
+[Open the live dashboard](https://speech-atlas-bala.unhurriedlarch9.chatgpt.site) · Private access
+
 Speech Atlas turns multilingual conversations into speaker-labelled audio clips and transcripts. From 82 recordings, 951 clips passed screening for training.
 
 [Language breakdown](REPORT.md#languages) · [Selection rules](REPORT.md#selection-rules) · [Run locally](#run-locally) · [Evaluation](#held-out-evaluation)
